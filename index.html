@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Sistemim — Notlar & Yapılacaklar</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --folder: #fbbf24;
+      --file: #34d399;
+      --danger: #f87171;
+      --border: #334155;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Üst Bar */
+    header {
+      background: var(--surface);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .app-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.2rem;
+      padding: 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:active {
+      background: var(--surface-2);
+    }
+
+    /* Breadcrumb / Klasör Yolu */
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 16px;
+      background: rgba(30, 41, 59, 0.6);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      white-space: nowrap;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .crumb {
+      color: var(--accent);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .crumb.current {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .crumb-sep {
+      color: var(--text-muted);
+    }
+
+    /* Ana İçerik Alanı */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 90px 16px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Arama ve Hızlı Ekle */
+    .search-box {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    /* Liste Öğeleri (Klasör & Dosya) */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .item-card:active {
+      transform: scale(0.985);
+      background: var(--surface-2);
+    }
+
+    .item-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-icon {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-name {
+      font-size: 1rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 40px 20px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    /* Dosya Düzenleyici (Editor) */
+    .editor-container {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 140px);
+      gap: 10px;
+    }
+
+    .editor-title-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .editor-textarea {
+      flex: 1;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      line-height: 1.55;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .editor-textarea:focus, .editor-title-input:focus {
+      border-color: var(--accent);
+    }
+
+    .editor-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Yapılacaklar (Todo) */
+    .todo-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .todo-input-row input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .todo-input-row button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .todo-filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .filter-pill {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--accent-dark);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .todo-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .todo-checkbox {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--file);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 0.98rem;
+      word-break: break-word;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* Alt Navigasyon Barı */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      padding: 4px 16px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .nav-btn .nav-icon {
+      font-size: 1.35rem;
+    }
+
+    .badge {
+      position: absolute;
+      top: 0;
+      right: 10px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 99px;
+      display: none;
+    }
+
+    /* FAB (Hızlı Ekle Butonları) */
+    .fab-group {
+      position: fixed;
+      right: 16px;
+      bottom: 78px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    .fab {
+      border: none;
+      border-radius: 99px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    .fab-folder {
+      background: var(--folder);
+    }
+
+    .fab-file {
+      background: var(--file);
+    }
+
+    /* Yedekleme / Ayarlar Kartı */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card h3 {
+      margin: 0 0 8px 0;
+      font-size: 1rem;
+    }
+
+    .card p {
+      margin: 0 0 12px 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .btn-block {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Üst Başlık -->
+  <header>
+    <div class="header-left">
+      <button id="backBtn" class="icon-btn" style="display:none;" onclick="goBack()">←</button>
+      <div id="headerTitle" class="app-title">📁 Sistemim</div>
+    </div>
+    <div id="headerRight">
+      <button id="exportFileBtn" class="icon-btn" style="display:none;" title=".txt olarak indir" onclick="downloadCurrentFile()">⬇️</button>
+    </div>
+  </header>
+
+  <!-- Klasör Yolu (Breadcrumb) -->
+  <div id="breadcrumbs" class="breadcrumbs"></div>
+
+  <!-- Ana Alan -->
+  <main>
+    <!-- 1. DOSYALAR & KLASÖRLER GÖRÜNÜMÜ -->
+    <section id="filesView" class="view active">
+      <input type="text" id="searchInput" class="search-box" placeholder="Bu klasörde ara..." oninput="renderFiles()" />
+      <div id="itemList" class="item-list"></div>
+    </section>
+
+    <!-- 2. DOSYA / NOT DÜZENLEYİCİ GÖRÜNÜMÜ -->
+    <section id="editorView" class="view">
+      <div class="editor-container">
+        <input type="text" id="editorTitle" class="editor-title-input" placeholder="Dosya adı (örn: plan.txt)" oninput="autoSaveFile()" />
+        <textarea id="editorContent" class="editor-textarea" placeholder="Notlarını buraya yaz... Her şey otomatik kaydedilir." oninput="autoSaveFile()"></textarea>
+        <div class="editor-footer">
+          <span id="saveStatus">Otomatik kaydedildi</span>
+          <span id="charCount">0 karakter</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. YAPILACAKLAR LİSTESİ GÖRÜNÜMÜ -->
+    <section id="todoView" class="view">
+      <div class="todo-input-row">
+        <input type="text" id="todoInput" placeholder="Yeni yapılacak görev..." onkeydown="if(event.key==='Enter') addTodo()" />
+        <button onclick="addTodo()">Ekle</button>
+      </div>
+      <div class="todo-filters">
+        <button class="filter-pill active" data-filter="all" onclick="setTodoFilter('all')">Tümü</button>
+        <button class="filter-pill" data-filter="active" onclick="setTodoFilter('active')">Bekleyen</button>
+        <button class="filter-pill" data-filter="done" onclick="setTodoFilter('done')">Tamamlanan</button>
+      </div>
+      <div id="todoList"></div>
+    </section>
+
+    <!-- 4. YEDEKLEME & AYARLAR GÖRÜNÜMÜ -->
+    <section id="settingsView" class="view">
+      <div class="card">
+        <h3>💾 Yedek Al / Geri Yükle</h3>
+        <p>Tüm klasörlerin, notların ve yapılacaklar listen telefonunun hafızasında (tarayıcıda) güvenle saklanır. İstersen tüm sistemini tek bir dosya olarak yedekleyip başka cihaza taşıyabilirsin.</p>
+        <button class="btn-block btn-primary" onclick="exportBackup()">Tüm Sistemi Yedekle (.json)</button>
+        <button class="btn-block btn-secondary" onclick="document.getElementById('importInput').click()">Yedekten Geri Yükle</button>
+        <input type="file" id="importInput" accept=".json" style="display:none;" onchange="importBackup(event)" />
+      </div>
+
+      <div class="card">
+        <h3>ℹ️ İpucu</h3>
+        <p>Bu dosyayı telefonda açtığında tarayıcının menüsünden <strong>"Ana ekrana ekle"</strong> diyerek tıpkı normal bir uygulama gibi kullanabilirsin.</p>
+      </div>
+
+      <div class="card">
+        <h3>🗑️ Sıfırla</h3>
+        <p>Dikkat: Bu işlem tüm klasör, dosya ve görevlerini siler.</p>
+        <button class="btn-block btn-danger" onclick="resetAll()">Tüm Verileri Temizle</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hızlı Ekle Butonları (Sadece Dosyalar ekranında) -->
+  <div id="fabGroup" class="fab-group">
+    <button class="fab fab-folder" onclick="createFolder()">+ Klasör</button>
+    <button class="fab fab-file" onclick="createFile()">+ Dosya</button>
+  </div>
+
+  <!-- Alt Navigasyon -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="files" onclick="switchTab('files')">
+      <span class="nav-icon">📁</span>
+      <span>Dosyalar</span>
+    </button>
+    <button class="nav-btn" data-tab="todo" onclick="switchTab('todo')">
+      <span class="nav-icon">✅</span>
+      <span>Yapılacaklar</span>
+      <span id="todoBadge" class="badge">0</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span>Yedek</span>
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'sistemim_app_data_v1';
+
+    let state = loadState();
+    let currentFolderId = 'root';
+    let currentFileId = null;
+    let currentTab = 'files';
+    let todoFilter = 'all';
+
+    function defaultState() {
+      return {
+        items: [
+          {
+            id: 'f_ornek',
+            parentId: 'root',
+            type: 'folder',
+            name: 'Suriye E-Ticaret Projesi',
+            updatedAt: Date.now()
+          },
+          {
+            id: 'n_hosgeldin',
+            parentId: 'f_ornek',
+            type: 'file',
+            name: 'baslangic_plani.txt',
+            content: '1. İlk hedef şehir ve sektörü belirle.\n2. WhatsApp entegreli hızlı katalog şablonunu hazırla.\n3. İlk 5-10 güvenilir satıcıyla iletişime geç.',
+            updatedAt: Date.now()
+          }
+        ],
+        todos: [
+          { id: 't_1', text: 'Klasör yapısını kendi sistemime göre düzenle', done: false }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return defaultState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateTodoBadge();
+    }
+
+    function uid(prefix) {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      currentFileId = null;
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('exportFileBtn').style.display = 'none';
+
+      if (tab === 'files') {
+        document.getElementById('filesView').classList.add('active');
+        document.getElementById('fabGroup').style.display = 'flex';
+        document.getElementById('breadcrumbs').style.display = 'flex';
+        updateHeaderForFiles();
+        renderBreadcrumbs();
+        renderFiles();
+      } else if (tab === 'todo') {
+        document.getElementById('todoView').classList.add('active');
+        document.getElementById('fabGroup').style.display = 'none';
+        document.getElementById('breadcrumbs').style.display = 'none';
+        document.getElementById('backBtn').style.display = 'none';
+        document.getElementById('headerTitle').textContent = '✅ Yapılacaklar';
+        renderTodos();
+      } else if (tab === 'settings') {
+        document.getElementById('settingsView').classList.add('active');
+        document.getElementById('fabGroup').style.display = 'none';
+        document.getElementById('breadcrumbs').style.display = 'none';
+        document.getElementById('backBtn').style.display = 'none';
+        document.getElementById('headerTitle').textContent = '⚙️ Yedek & Ayarlar';
+      }
+    }
+
+    function updateHeaderForFiles() {
+      if (currentFolderId === 'root') {
+        document.getElementById('headerTitle').textContent = '📁 Sistemim';
+        document.getElementById('backBtn').style.display = 'none';
+      } else {
+        const folder = state.items.find(i => i.id === currentFolderId);
+        document.getElementById('headerTitle').textContent = '📁 ' + (folder ? folder.name : 'Klasör');
+        document.getElementById('backBtn').style.display = 'inline-flex';
+      }
+    }
+
+    function getFolderPath(folderId) {
+      const path = [];
+      let curr = folderId;
+      while (curr && curr !== 'root') {
+        const f = state.items.find(i => i.id === curr);
+        if (!f) break;
+        path.unshift(f);
+        curr = f.parentId;
+      }
+      return path;
+    }
+
+    function renderBreadcrumbs() {
+      const container = document.getElementById('breadcrumbs');
+      const path = getFolderPath(currentFolderId);
+      let html = `<span class="crumb ${currentFolderId === 'root' ? 'current' : ''}" onclick="openFolder('root')">Ana Dizin</span>`;
+      path.forEach((f, idx) => {
+        const isLast = idx === path.length - 1;
+        html += `<span class="crumb-sep">/</span>`;
+        html += `<span class="crumb ${isLast ? 'current' : ''}" onclick="openFolder('${f.id}')">${escapeHtml(f.name)}</span>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function renderFiles() {
+      const listEl = document.getElementById('itemList');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      let items = state.items.filter(i => i.parentId === currentFolderId);
+      if (query) {
+        items = items.filter(i => i.name.toLowerCase().includes(query) || (i.content && i.content.toLowerCase().includes(query)));
+      }
+
+      // Önce klasörler, sonra dosyalar (alfabetik)
+      items.sort((a, b) => {
+        if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+        return a.name.localeCompare(b.name, 'tr');
+      });
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">Burası şimdilik boş.<br>Sağ alttaki <strong>+ Klasör</strong> veya <strong>+ Dosya</strong> butonlarıyla yapını kurmaya başlayabilirsin.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const isFolder = item.type === 'folder';
+        const subCount = isFolder ? state.items.filter(x => x.parentId === item.id).length : 0;
+        const meta = isFolder
+          ? `${subCount} öğe`
+          : `${(item.content || '').length} karakter`;
+
+        return `
+          <div class="item-card" onclick="${isFolder ? `openFolder('${item.id}')` : `openFile('${item.id}')`}">
+            <div class="item-main">
+              <div class="item-icon">${isFolder ? '📁' : '📄'}</div>
+              <div class="item-info">
+                <div class="item-name">${escapeHtml(item.name)}</div>
+                <div class="item-meta">${meta}</div>
+              </div>
+            </div>
+            <div class="item-actions" onclick="event.stopPropagation()">
+              <button class="icon-btn" title="Yeniden adlandır" onclick="renameItem('${item.id}')">✏️</button>
+              <button class="icon-btn" title="Sil" onclick="deleteItem('${item.id}')">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openFolder(folderId) {
+      currentFolderId = folderId;
+      document.getElementById('searchInput').value = '';
+      updateHeaderForFiles();
+      renderBreadcrumbs();
+      renderFiles();
+    }
+
+    function goBack() {
+      if (currentFileId) {
+        currentFileId = null;
+        switchTab('files');
+        return;
+      }
+      if (currentFolderId !== 'root') {
+        const folder = state.items.find(i => i.id === currentFolderId);
+        openFolder(folder ? folder.parentId : 'root');
+      }
+    }
+
+    function createFolder() {
+      const name = prompt('Klasör adını girin:');
+      if (!name || !name.trim()) return;
+      state.items.push({
+        id: uid('f'),
+        parentId: currentFolderId,
+        type: 'folder',
+        name: name.trim(),
+        updatedAt: Date.now()
+      });
+      saveState();
+      renderFiles();
+    }
+
+    function createFile() {
+      const name = prompt('Dosya adını girin (örn: fikirler.txt):');
+      if (!name || !name.trim()) return;
+      const newFile = {
+        id: uid('n'),
+        parentId: currentFolderId,
+        type: 'file',
+        name: name.trim(),
+        content: '',
+        updatedAt: Date.now()
+      };
+      state.items.push(newFile);
+      saveState();
+      openFile(newFile.id);
+    }
+
+    function openFile(fileId) {
+      const file = state.items.find(i => i.id === fileId);
+      if (!file) return;
+      currentFileId = fileId;
+
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('editorView').classList.add('active');
+      document.getElementById('fabGroup').style.display = 'none';
+      document.getElementById('breadcrumbs').style.display = 'none';
+      document.getElementById('backBtn').style.display = 'inline-flex';
+      document.getElementById('exportFileBtn').style.display = 'inline-flex';
+      document.getElementById('headerTitle').textContent = '📄 Düzenleyici';
+
+      document.getElementById('editorTitle').value = file.name;
+      document.getElementById('editorContent').value = file.content || '';
+      document.getElementById('charCount').textContent = (file.content || '').length + ' karakter';
+      document.getElementById('saveStatus').textContent = 'Otomatik kaydedildi';
+    }
+
+    function autoSaveFile() {
+      if (!currentFileId) return;
+      const file = state.items.find(i => i.id === currentFileId);
+      if (!file) return;
+      file.name = document.getElementById('editorTitle').value.trim() || 'isimsiz.txt';
+      file.content = document.getElementById('editorContent').value;
+      file.updatedAt = Date.now();
+      saveState();
+      document.getElementById('charCount').textContent = file.content.length + ' karakter';
+      document.getElementById('saveStatus').textContent = 'Kaydedildi ✓';
+    }
+
+    function downloadCurrentFile() {
+      const file = state.items.find(i => i.id === currentFileId);
+      if (!file) return;
+      const blob = new Blob([file.content || ''], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name.includes('.') ? file.name : file.name + '.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renameItem(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const newName = prompt('Yeni ad:', item.name);
+      if (!newName || !newName.trim()) return;
+      item.name = newName.trim();
+      item.updatedAt = Date.now();
+      saveState();
+      renderFiles();
+    }
+
+    function deleteItem(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const msg = item.type === 'folder'
+        ? `"${item.name}" klasörünü ve içindeki her şeyi silmek istiyor musun?`
+        : `"${item.name}" dosyasını silmek istiyor musun?`;
+      if (!confirm(msg)) return;
+
+      const toDelete = new Set([id]);
+      let added = true;
+      while (added) {
+        added = false;
+        state.items.forEach(i => {
+          if (toDelete.has(i.parentId) && !toDelete.has(i.id)) {
+            toDelete.add(i.id);
+            added = true;
+          }
+        });
+      }
+      state.items = state.items.filter(i => !toDelete.has(i.id));
+      saveState();
+      renderFiles();
+    }
+
+    /* --- YAPILACAKLAR --- */
+    function addTodo() {
+      const input = document.getElementById('todoInput');
+      const text = input.value.trim();
+      if (!text) return;
+      state.todos.unshift({ id: uid('t'), text, done: false });
+      input.value = '';
+      saveState();
+      renderTodos();
+    }
+
+    function toggleTodo(id) {
+      const t = state.todos.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      saveState();
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      state.todos = state.todos.filter(x => x.id !== id);
+      saveState();
+      renderTodos();
+    }
+
+    function setTodoFilter(f) {
+      todoFilter = f;
+      document.querySelectorAll('.filter-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.filter === f);
+      });
+      renderTodos();
+    }
+
+    function renderTodos() {
+      const container = document.getElementById('todoList');
+      let list = state.todos;
+      if (todoFilter === 'active') list = list.filter(t => !t.done);
+      if (todoFilter === 'done') list = list.filter(t => t.done);
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty-state">Bu listede görev yok.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(t => `
+        <div class="todo-item ${t.done ? 'done' : ''}">
+          <input type="checkbox" class="todo-checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" />
+          <div class="todo-text" onclick="toggleTodo('${t.id}')">${escapeHtml(t.text)}</div>
+          <button class="icon-btn" onclick="deleteTodo('${t.id}')">🗑️</button>
+        </div>
+      `).join('');
+    }
+
+    function updateTodoBadge() {
+      const pending = state.todos.filter(t => !t.done).length;
+      const badge = document.getElementById('todoBadge');
+      if (pending > 0) {
+        badge.style.display = 'inline-block';
+        badge.textContent = pending;
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    /* --- YEDEKLEME --- */
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sistemim_yedek.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data && Array.isArray(data.items) && Array.isArray(data.todos)) {
+            state = data;
+            saveState();
+            currentFolderId = 'root';
+            alert('Yedek başarıyla yüklendi!');
+            switchTab('files');
+          } else {
+            alert('Geçersiz yedek dosyası.');
+          }
+        } catch (err) {
+          alert('Dosya okunamadı.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAll() {
+      if (!confirm('Tüm klasörlerin, dosyaların ve yapılacaklar listen silinecek. Emin misin?')) return;
+      state = { items: [], todos: [] };
+      saveState();
+      currentFolderId = 'root';
+      switchTab('files');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Başlangıç
+    renderBreadcrumbs();
+    renderFiles();
+    updateTodoBadge();
+  </script>
+</body>
+</html>
